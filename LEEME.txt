@@ -1,0 +1,7 @@
+FELIX HIMNARIO 1.1 — Felix Apps
+Iglesia Evangélica Centroamericana Cristo es la Roca
+Publicar: crea un repositorio público Felix-Himnario en GitHub, sube los archivos descomprimidos a la raíz de main. Settings > Pages > Deploy from a branch > main / (root) > Save. Abre la URL que GitHub muestra.
+Windows: Chrome o Edge, botón Instalar aplicación o menú del navegador.
+Android: Chrome, Instalar aplicación o Añadir a pantalla de inicio.
+iPhone: Safari, Compartir > Añadir a pantalla de inicio.
+Importa MP3 en cada dispositivo; no se suben a GitHub. Los archivos se guardan en IndexedDB si hay espacio. Conserva una copia de los MP3: el navegador puede borrar datos. Si no se admite seleccionar carpeta, usa Agregar archivos. Tras la primera carga online, prueba sin conexión antes del culto. No incluye grabaciones ni catálogo oficial.
