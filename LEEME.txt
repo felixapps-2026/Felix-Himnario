@@ -1,4 +1,4 @@
-FELIX HIMNARIO 1.6 — Felix Apps
+FELIX HIMNARIO 1.7 — Felix Apps
 Iglesia Evangélica Centroamericana Cristo es la Roca
 Publicar: crea un repositorio público Felix-Himnario en GitHub, sube los archivos descomprimidos a la raíz de main. Settings > Pages > Deploy from a branch > main / (root) > Save. Abre la URL que GitHub muestra.
 Windows: Chrome o Edge, menú del navegador o icono de instalación en la barra de direcciones.
@@ -13,3 +13,5 @@ La versión 1.3 elimina el botón interno de instalación; se conserva la instal
 Versión 1.5: 16 temas y nueve tamaños de letra (12–32 px), guardados localmente hasta que se cambien o se borren los datos del sitio.
 
 Imagen de fondo: selecciona una imagen local, ajusta la transparencia de los paneles o quita el fondo. Se guarda en el dispositivo.
+
+Subir todos los archivos, incluidos himnario-v17-*.png y favicon.ico. No borrar los datos del sitio: contienen los himnos.

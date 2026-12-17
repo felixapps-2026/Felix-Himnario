@@ -1,1 +1,26 @@
-{"name": "Felix Himnario", "short_name": "Himnario", "start_url": "./index.html", "display": "standalone", "background_color": "#101d30", "theme_color": "#101d30", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}], "id": "./", "scope": "./", "lang": "es", "description": "Himnario local de Iglesia Cristo es la Roca"}
+{
+  "name": "Felix Himnario",
+  "short_name": "Himnario",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#101d30",
+  "theme_color": "#101d30",
+  "icons": [
+    {
+      "src": "./himnario-v17-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./himnario-v17-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "./",
+  "scope": "./",
+  "lang": "es",
+  "description": "Himnario local de Iglesia Cristo es la Roca"
+}
