@@ -23,3 +23,7 @@ Actualización: sube todos los archivos al mismo repositorio y conserva su direc
 
 VERSION 2.0
 Actualiza en el mismo repositorio y ruta para conservar IndexedDB. No borres datos del sitio. El catálogo se extrajo del PDF suministrado; revisar errores de extracción. Para sincronizar, prepara la letra en el orden cantado y marca cada frase con el audio real. No hay tiempos inventados. Analiza los MP3 locales para normalizar y detectar candidatos repetidos. La papelera es reversible. El catálogo contiene material del PDF del usuario; verifica permisos antes de publicarlo.
+
+2.5: presentación sin título ni estado de sincronización; colores y fondos ajustables. Solo letras oculta controles; tocar la pantalla o pulsar Escape para salir.
+
+2.6: indicadores discretos de marcas y ajuste de sincronización en la parte inferior; título y avisos largos ocultos.
