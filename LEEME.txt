@@ -20,3 +20,6 @@ Subir todos los archivos, incluidos himnario-v17-*.png y favicon.ico. No borrar 
 
 1.9: Panel numérico más ancho en computadora (320 px con letra de 16 px), adaptable a pantallas pequeñas. Favoritos se guardan en una base de datos local independiente y se migran los favoritos existentes. Marca ☆ para añadir; pulsa ★ para quitar. Permanecen al cerrar, actualizar o volver a abrir la aplicación en el mismo navegador y dispositivo, mientras se conserven los datos del sitio.
 Actualización: sube todos los archivos al mismo repositorio y conserva su dirección. No borres ni reinicies los datos del sitio.
+
+VERSION 2.0
+Actualiza en el mismo repositorio y ruta para conservar IndexedDB. No borres datos del sitio. El catálogo se extrajo del PDF suministrado; revisar errores de extracción. Para sincronizar, prepara la letra en el orden cantado y marca cada frase con el audio real. No hay tiempos inventados. Analiza los MP3 locales para normalizar y detectar candidatos repetidos. La papelera es reversible. El catálogo contiene material del PDF del usuario; verifica permisos antes de publicarlo.

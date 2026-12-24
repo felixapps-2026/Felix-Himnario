@@ -19,7 +19,7 @@
       "purpose": "any"
     }
   ],
-  "id": "/felix-himnario",
+  "id": "./",
   "scope": "./",
   "lang": "es",
   "description": "Himnario local de Iglesia Cristo es la Roca"
