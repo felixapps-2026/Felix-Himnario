@@ -27,3 +27,5 @@ Actualiza en el mismo repositorio y ruta para conservar IndexedDB. No borres dat
 2.5: presentación sin título ni estado de sincronización; colores y fondos ajustables. Solo letras oculta controles; tocar la pantalla o pulsar Escape para salir.
 
 2.6: indicadores discretos de marcas y ajuste de sincronización en la parte inferior; título y avisos largos ocultos.
+
+2.7: Captar tiempos analiza cambios acústicos y propone marcas aproximadas. Captura en vivo registra el reloj del reproductor al pulsar cada frase. No reconoce voces ni palabras. Se oculta el texto de introducción musical.
