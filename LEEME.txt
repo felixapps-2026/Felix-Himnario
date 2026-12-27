@@ -21,11 +21,9 @@ Subir todos los archivos, incluidos himnario-v17-*.png y favicon.ico. No borrar 
 1.9: Panel numérico más ancho en computadora (320 px con letra de 16 px), adaptable a pantallas pequeñas. Favoritos se guardan en una base de datos local independiente y se migran los favoritos existentes. Marca ☆ para añadir; pulsa ★ para quitar. Permanecen al cerrar, actualizar o volver a abrir la aplicación en el mismo navegador y dispositivo, mientras se conserven los datos del sitio.
 Actualización: sube todos los archivos al mismo repositorio y conserva su dirección. No borres ni reinicies los datos del sitio.
 
-VERSION 2.0
-Actualiza en el mismo repositorio y ruta para conservar IndexedDB. No borres datos del sitio. El catálogo se extrajo del PDF suministrado; revisar errores de extracción. Para sincronizar, prepara la letra en el orden cantado y marca cada frase con el audio real. No hay tiempos inventados. Analiza los MP3 locales para normalizar y detectar candidatos repetidos. La papelera es reversible. El catálogo contiene material del PDF del usuario; verifica permisos antes de publicarlo.
 
-2.5: presentación sin título ni estado de sincronización; colores y fondos ajustables. Solo letras oculta controles; tocar la pantalla o pulsar Escape para salir.
-
-2.6: indicadores discretos de marcas y ajuste de sincronización en la parte inferior; título y avisos largos ocultos.
-
-2.7: Captar tiempos analiza cambios acústicos y propone marcas aproximadas. Captura en vivo registra el reloj del reproductor al pulsar cada frase. No reconoce voces ni palabras. Se oculta el texto de introducción musical.
+ACTUALIZACIÓN DE PANTALLA ÚNICA (versión 1.9)
+- Biblioteca, teclado y reproductor visibles en una sola pantalla.
+- El listado de himnos se desplaza internamente, sin desplazar toda la aplicación.
+- Tema, tamaño de letra, fondo y protección de almacenamiento están en Ajustes.
+- Para conservar la biblioteca, actualiza en la misma dirección y no borres los datos del sitio.
