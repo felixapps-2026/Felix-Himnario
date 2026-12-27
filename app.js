@@ -58,7 +58,185 @@ async function init(){busy(true);status('Cargando biblioteca guardada…');let l
  if(!a.length){
   $('list').textContent=tab==='fav'?(fav.length?($('search').value.trim()?'Ningún favorito coincide con la búsqueda.':'Los favoritos están guardados. Importa los MP3 correspondientes para verlos.'):favoritesReady?'Aún no tienes favoritos. Marca la estrella junto al himno para guardarlo.':favoritesLoading?'Cargando favoritos guardados…':'No se pudieron abrir los favoritos. Recarga la aplicación.'):'No hay himnos en esta vista. Importa tus MP3 o cambia la búsqueda.';
  }
-}async function play(s){if(!s)return;audio.pause();if(url)URL.revokeObjectURL(url);current=s;url=URL.createObjectURL(s.file);audio.src=url;$('now').textContent=`${s.n??''} · ${s.title}`;$('now').title=$('now').textContent;try{await audio.play();history=[s.id,...history.filter(i=>i!==s.id)].slice(0,100);save('history',history);render()}catch(e){status('No se pudo reproducir este MP3.')}}function number(playNow){let n=$('number').value.trim();if(!n)return;let a=ordered().filter(s=>s.n===Number(n));tab='all';$('search').value='';render();if(a.length===1){if(playNow)play(a[0]);else{ $('search').value=String(Number(n));render();status(a[0].title)}}else if(a.length>1){$('search').value=String(Number(n));render();status('Hay varios archivos con ese número. Selecciona uno.')}else status('No se encontró ese número.')}for(let k of ['1','2','3','4','5','6','7','8','9','C','0','⌫'])$('keys').append(btn(k,()=>{$('number').value=k==='C'?'':k==='⌫'?$('number').value.slice(0,-1):($('number').value+k).slice(0,6);$('number').focus({preventScroll:true})}));$('number').oninput=()=>{$('number').value=$('number').value.replace(/\D/g,'')};$('number').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();number(true)}};$('find').onclick=()=>number(false);$('playNum').onclick=()=>number(true);$('search').oninput=render;$('tabs').onclick=e=>{if(e.target.dataset.tab){if(tab!==e.target.dataset.tab)$('search').value='';tab=e.target.dataset.tab;render()}};$('import').onclick=()=>$('folder').click();$('filesBtn').onclick=()=>$('files').click();for(let id of ['folder','files'])$(id).onchange=e=>{add(e.target.files);e.target.value=''};function step(d){let a=tab==='queue'?queue.map(id=>songs.find(s=>s.id===id)).filter(Boolean):ordered();let i=a.findIndex(s=>s.id===current?.id);if(a[i+d])play(a[i+d])}$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('toggle').onclick=()=>{if(current)audio.paused?audio.play().catch(()=>status('No se pudo reproducir.')):audio.pause()};$('stop').onclick=()=>{audio.pause();if(current)audio.currentTime=0};$('repeat').onclick=()=>{audio.loop=!audio.loop;$('repeat').textContent='Repetir: '+(audio.loop?'sí':'no')};audio.onended=()=>{audio.pause();audio.currentTime=0;status('Himno finalizado. Selecciona el siguiente cuando desees.')};const themes=['navy','light','dark','green','purple','wine','teal','ocean','royal','olive','coffee','gold','rose','sky','cream','slate'];function applyTheme(t){if(!themes.includes(t))t='navy';document.body.dataset.theme=t;$('theme').value=t;try{save('theme',t)}catch{}document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim()}$('theme').onchange=()=>applyTheme($('theme').value);applyTheme(load('theme',load('light',false)?'light':'navy'));const sizes=[12,14,16,18,20,22,24,28,32];function applySize(v){v=Number(v);if(!sizes.includes(v))v=16;document.documentElement.style.setProperty('--font-size',v+'px');$('fontSize').value=String(v);try{save('fontSize',v)}catch{}}$('fontSize').onchange=()=>applySize($('fontSize').value);applySize(load('fontSize',16));$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>status('Pantalla completa no disponible.'))};document.addEventListener('keydown',e=>{if($('settingsDialog')?.open)return;if(e.ctrlKey||e.altKey||e.metaKey||['INPUT','SELECT','TEXTAREA','AUDIO'].includes(e.target.tagName))return;if(e.target.tagName==='BUTTON'&&e.key!=='Enter'&&!/^\d$/.test(e.key))return;if(/^\d$/.test(e.key)){$('number').value=($('number').value+e.key).slice(0,6)}else if(e.key==='Enter'&&$('number').value){e.preventDefault();number(true);}else if(e.code==='Space'){e.preventDefault();$('toggle').click()}});init();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}// Nivelación local de audio: no cambia el MP3 ni requiere Internet.
+const LEVEL_TARGET = 10 ** (-18 / 20);
+const LEVEL_MAX_GAIN = 10 ** (15 / 20);
+const levelProfiles = new Map();
+let audioContext = null, audioSource = null, levelGain = null, levelLimiter = null;
+let autoLevel = load('felixAutoVolume19', true) !== false;
+let playRequest = 0, activeProfile = undefined;
+
+function getAudioContext(){
+ if(audioContext && audioContext.state !== 'closed') return audioContext;
+ const AudioCtx = window.AudioContext || window.webkitAudioContext;
+ if(!AudioCtx)return null;
+ try { audioContext = new AudioCtx(); return audioContext; }
+ catch { return null; }
+}
+function measurePCM(buffer){
+ const n = buffer.length, sr = buffer.sampleRate, channels = buffer.numberOfChannels;
+ if(!n || !channels || !sr)return null;
+ const samples = Array.from({length:channels},(_,c)=>buffer.getChannelData(c));
+ const block = Math.max(1,Math.round(sr*.4));
+ let peak = 0, energies = [];
+ for(let i=0;i<n;i+=block){
+  const end=Math.min(n,i+block); let sum=0, count=0;
+  for(const channel of samples){
+   for(let j=i;j<end;j++){
+    const v=channel[j],abs=Math.abs(v);
+    if(abs>peak)peak=abs;
+    if((j-i)%4===0){sum+=v*v;count++}
+   }
+  }
+  if(count)energies.push(sum/count);
+ }
+ const maxEnergy=energies.reduce((a,b)=>Math.max(a,b),0);
+ if(!Number.isFinite(maxEnergy)||maxEnergy<1e-12||!Number.isFinite(peak)||peak<=0)return null;
+ // Ignorar silencios e introducciones muy suaves; nivel representativo de los pasajes cantados.
+ const gate=Math.max(maxEnergy*.01,Math.min(10**(-5.5),maxEnergy*.5));
+ const active=energies.filter(v=>v>=gate).sort((a,b)=>a-b);
+ if(!active.length)return null;
+ const rms=Math.sqrt(active[Math.floor((active.length-1)*.72)]);
+ const desired=LEVEL_TARGET/Math.max(rms,1e-6);
+ // Hasta +15 dB, con margen de picos para evitar saturación digital.
+ const gain=Math.min(LEVEL_MAX_GAIN,Math.max(.35,desired),.92/peak);
+ return {rms,peak,gain,db:20*Math.log10(rms)};
+}
+function profileFor(song){
+ if(levelProfiles.has(song.id))return levelProfiles.get(song.id);
+ const task=(async()=>{
+  const ctx=getAudioContext();
+  if(!ctx||!song.file||song.file.size>64*1024*1024)return null;
+  try{return measurePCM(await ctx.decodeAudioData(await song.file.arrayBuffer()))}
+  catch{return null}
+ })();
+ levelProfiles.set(song.id,task);
+ return task;
+}
+function writeGain(value,immediate=false){
+ if(!levelGain||!audioContext)return;
+ const now=audioContext.currentTime;
+ levelGain.gain.cancelScheduledValues(now);
+ if(immediate)levelGain.gain.setValueAtTime(value,now);
+ else levelGain.gain.setTargetAtTime(value,now,.16);
+}
+function levelLabel(text,title=text){
+ const e=$('levelState');e.textContent=text;e.title=title;
+}
+function refreshLevel(){
+ if(!autoLevel){writeGain(1);levelLabel('Volumen original','Nivelación automática desactivada');return}
+ if(!current){levelLabel('Volumen automático','Ajusta la intensidad de cada MP3 al reproducirlo');return}
+ if(activeProfile===undefined){writeGain(1);levelLabel('Ajustando volumen…','Analizando el MP3 localmente');return}
+ if(!activeProfile||!levelGain||audioContext?.state!=='running'){
+  writeGain(1);levelLabel('Volumen original','No se pudo aplicar la nivelación; el MP3 se reproduce sin cambios');return
+ }
+ const gain=activeProfile.gain;
+ writeGain(gain);
+ const db=20*Math.log10(gain);
+ levelLabel(Math.abs(db)<1?'Nivel normal':('Nivelado '+(db>=0?'+':'')+db.toFixed(0)+' dB'),'Nivelación automática activa · ajuste '+(db>=0?'+':'')+db.toFixed(1)+' dB · el volumen del reproductor sigue siendo manual');
+}
+function connectLevelGraph(){
+ if(audioSource)return !!levelGain;
+ const ctx=audioContext;
+ if(!ctx||ctx.state!=='running')return false;
+ let g,lim;
+ try{
+  g=ctx.createGain();g.gain.value=1;
+  lim=ctx.createDynamicsCompressor();lim.threshold.value=-1;lim.knee.value=1;lim.ratio.value=16;lim.attack.value=.003;lim.release.value=.15;
+  g.connect(lim);lim.connect(ctx.destination);
+  audioSource=ctx.createMediaElementSource(audio);
+  audioSource.connect(g);levelGain=g;levelLimiter=lim;
+  return true;
+ }catch{
+  // Si el navegador no admite la gráfica, mantener la salida nativa o su conexión directa.
+  if(audioSource){try{audioSource.connect(ctx.destination)}catch{}}
+  try{g?.disconnect();lim?.disconnect()}catch{}
+  levelGain=null;return false;
+ }
+}
+function resumeLevelAudio(){
+ const ctx=(autoLevel||audioSource)?getAudioContext():null;
+ if(!ctx)return;
+ const ready=()=>{if(ctx.state==='running'&&autoLevel)connectLevelGraph();refreshLevel()};
+ if(ctx.state==='running')ready();
+ else ctx.resume().then(ready).catch(()=>refreshLevel());
+}
+function analyzeActive(song,requestId){
+ if(!autoLevel)return;
+ profileFor(song).then(profile=>{
+  if(current?.id!==song.id||requestId!==playRequest)return;
+  activeProfile=profile;refreshLevel();
+ });
+}
+async function chooseNumberAudio(candidates,requestId){
+ // Con varias grabaciones, priorizar la más cercana al nivel normal.
+ // Medir solo las alternativas de este número, una por vez, sin tocar la biblioteca.
+ getAudioContext();
+ resumeLevelAudio();
+ const readings=[];
+ for(const song of candidates){
+  const profile=await profileFor(song);
+  if(requestId!==playRequest)return null;
+  readings.push({song,profile});
+ }
+ const measured=readings.filter(r=>r.profile);
+ if(!measured.length)return {song:candidates[0],profile:null};
+ measured.sort((a,b)=>{
+  const score=r=>Math.abs(r.profile.db+18)*1.0+(r.profile.peak>=.999?2:0);
+  return score(a)-score(b);
+ });
+ return measured[0];
+}
+
+async function play(s,requestId=++playRequest,profile=undefined){
+ if(!s||requestId!==playRequest)return;
+ audio.pause();
+ if(url)URL.revokeObjectURL(url);
+ current=s;activeProfile=profile;
+ writeGain(1,true);
+ url=URL.createObjectURL(s.file);audio.src=url;
+ $('now').textContent=`${s.n??''} · ${s.title}`;$('now').title=$('now').textContent;
+ resumeLevelAudio();refreshLevel();
+ // La grabación comienza inmediatamente; el ajuste llega en cuanto termina el análisis.
+ if(profile===undefined)analyzeActive(s,requestId);
+ try{
+  await audio.play();
+  if(requestId!==playRequest)return;
+  history=[s.id,...history.filter(i=>i!==s.id)].slice(0,100);
+  try{save('history',history)}catch{}
+  render();
+ }catch(e){if(requestId===playRequest)status('No se pudo reproducir este MP3. Selecciona otra grabación o pulsa Reproducir.')}
+}
+async function number(playNow){
+ const n=$('number').value.trim();if(!n)return;
+ const a=ordered().filter(s=>s.n===Number(n));tab='all';$('search').value='';render();
+ if(!a.length){status('No se encontró ese número.');return}
+ if(!playNow){
+  $('search').value=String(Number(n));render();
+  status(a.length===1?a[0].title:'Hay '+a.length+' archivos con ese número.');return
+ }
+ if(a.length===1){play(a[0]);return}
+ const requestId=++playRequest;
+ $('search').value=String(Number(n));render();
+ status('Comparando el volumen de '+a.length+' grabaciones…');
+ const best=await chooseNumberAudio(a,requestId);
+ if(!best||requestId!==playRequest)return;
+ status(best.profile?'Grabación seleccionada por nivel de audio. Las demás siguen en la lista.':'No se pudo medir el audio; se reproduce una grabación disponible.');
+ play(best.song,requestId,best.profile);
+}
+for(let k of ['1','2','3','4','5','6','7','8','9','C','0','⌫'])$('keys').append(btn(k,()=>{$('number').value=k==='C'?'':k==='⌫'?$('number').value.slice(0,-1):($('number').value+k).slice(0,6);$('number').focus({preventScroll:true})}));$('number').oninput=()=>{$('number').value=$('number').value.replace(/\D/g,'')};$('number').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!e.repeat)number(true)}else if(e.key==='Delete'){e.preventDefault();$('number').value=''}};$('find').onclick=()=>number(false);$('playNum').onclick=()=>number(true);$('search').oninput=render;$('tabs').onclick=e=>{if(e.target.dataset.tab){if(tab!==e.target.dataset.tab)$('search').value='';tab=e.target.dataset.tab;render()}};$('import').onclick=()=>$('folder').click();$('filesBtn').onclick=()=>$('files').click();for(let id of ['folder','files'])$(id).onchange=e=>{add(e.target.files);e.target.value=''};function step(d){let a=tab==='queue'?queue.map(id=>songs.find(s=>s.id===id)).filter(Boolean):ordered();let i=a.findIndex(s=>s.id===current?.id);if(a[i+d])play(a[i+d])}$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);$('toggle').onclick=()=>{if(current){if(audio.paused){resumeLevelAudio();if(autoLevel&&activeProfile===undefined)analyzeActive(current,playRequest);audio.play().catch(()=>status('No se pudo reproducir.'))}else audio.pause()}};$('stop').onclick=()=>{playRequest++;audio.pause();if(current)try{audio.currentTime=0}catch{}};audio.addEventListener('play',resumeLevelAudio);$('repeat').onclick=()=>{audio.loop=!audio.loop;$('repeat').textContent='Repetir: '+(audio.loop?'sí':'no')};audio.onended=()=>{audio.pause();audio.currentTime=0;status('Himno finalizado. Selecciona el siguiente cuando desees.')};const themes=['navy','light','dark','green','purple','wine','teal','ocean','royal','olive','coffee','gold','rose','sky','cream','slate'];function applyTheme(t){if(!themes.includes(t))t='navy';document.body.dataset.theme=t;$('theme').value=t;try{save('theme',t)}catch{}document.querySelector('meta[name="theme-color"]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim()}$('theme').onchange=()=>applyTheme($('theme').value);applyTheme(load('theme',load('light',false)?'light':'navy'));const sizes=[12,14,16,18,20,22,24,28,32];function applySize(v){v=Number(v);if(!sizes.includes(v))v=16;document.documentElement.style.setProperty('--font-size',v+'px');$('fontSize').value=String(v);try{save('fontSize',v)}catch{}}$('fontSize').onchange=()=>applySize($('fontSize').value);applySize(load('fontSize',16));$('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>status('Pantalla completa no disponible.'))};document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||$('settingsDialog')?.open||e.ctrlKey||e.altKey||e.metaKey)return;
+ const target=e.target;
+ // Los atajos funcionan aunque el foco esté sobre la lista o un botón;
+ // no interfieren con el buscador ni otros campos de texto.
+ if(target?.isContentEditable||['INPUT','SELECT','TEXTAREA','AUDIO'].includes(target?.tagName))return;
+ if(e.key==='Backspace'||e.key==='Delete'){
+  e.preventDefault();$('number').value=e.key==='Delete'?'':$('number').value.slice(0,-1);return;
+ }
+ if(/^\d$/.test(e.key)){e.preventDefault();$('number').value=($('number').value+e.key).slice(0,6)}
+ else if(e.key==='Enter'&&$('number').value){e.preventDefault();if(!e.repeat)number(true)}
+ else if(e.code==='Space'&&target?.tagName!=='BUTTON'){e.preventDefault();$('toggle').click()}
+});init();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 $('import').addEventListener('click',()=>{navigator.storage?.persist?.().catch(()=>{})});$('filesBtn').addEventListener('click',()=>{navigator.storage?.persist?.().catch(()=>{})});
 
@@ -70,6 +248,14 @@ $('wallPick').onclick=()=>$('wallFile').click();$('wallClear').onclick=()=>{loca
 $('wallFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const objectURL=URL.createObjectURL(file);try{const img=new Image();img.src=objectURL;await img.decode();const scale=Math.min(1,1600/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);save('wallpaper',canvas.toDataURL('image/jpeg',.75));showWallpaper();status('Imagen de fondo guardada en este dispositivo.')}catch{status('No se pudo guardar la imagen. Prueba otra imagen JPG o PNG o libera espacio.')}finally{URL.revokeObjectURL(objectURL)}};
 
 // Ajustes compactos: el reproductor y la biblioteca permanecen en una sola pantalla.
+$('autoLevel').checked=autoLevel;
+$('autoLevel').onchange=()=>{
+ autoLevel=$('autoLevel').checked;
+ try{save('felixAutoVolume19',autoLevel)}catch{}
+ if(autoLevel&&current){resumeLevelAudio();activeProfile=undefined;analyzeActive(current,playRequest)}
+ refreshLevel();
+};
+refreshLevel();
 const settingsDialog=$('settingsDialog');
 $('settingsOpen').onclick=()=>settingsDialog.showModal();
 $('settingsClose').onclick=()=>settingsDialog.close();
